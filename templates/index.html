@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Azure OpenAI Chatbot</title>
+
+  <style>
+
+    :root {
+
+      --bg: #0b1220;
+
+      --card: rgba(255, 255, 255, 0.06);
+
+      --border: rgba(255, 255, 255, 0.12);
+
+      --text: #e7eaf0;
+
+      --muted: rgba(231, 234, 240, 0.7);
+
+      --accent: #4f8cff;
+
+      --accent2: #7c4dff;
+
+      --user: rgba(79, 140, 255, 0.22);
+
+      --bot: rgba(255, 255, 255, 0.08);
+
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+
+      --radius: 18px;
+
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+
+      margin: 0;
+
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+
+      background: radial-gradient(circle at top left, rgba(124,77,255,0.18), transparent 40%),
+
+                  radial-gradient(circle at top right, rgba(79,140,255,0.18), transparent 40%),
+
+                  var(--bg);
+
+      color: var(--text);
+
+      height: 100vh;
+
+      display: flex;
+
+      align-items: center;
+
+      justify-content: center;
+
+      padding: 18px;
+
+    }
+
+    .app {
+
+      width: min(980px, 100%);
+
+      height: min(720px, 100%);
+
+      display: grid;
+
+      grid-template-rows: auto 1fr auto;
+
+      border: 1px solid var(--border);
+
+      border-radius: var(--radius);
+
+      background: var(--card);
+
+      box-shadow: var(--shadow);
+
+      overflow: hidden;
+
+      backdrop-filter: blur(10px);
+
+    }
+
+    header {
+
+      padding: 16px 18px;
+
+      display: flex;
+
+      align-items: center;
+
+      justify-content: space-between;
+
+      border-bottom: 1px solid var(--border);
+
+      background: linear-gradient(90deg, rgba(79,140,255,0.15), rgba(124,77,255,0.12));
+
+    }
+
+    .brand {
+
+      display: flex;
+
+      gap: 12px;
+
+      align-items: center;
+
+    }
+
+    .logo {
+
+      width: 42px; height: 42px;
+
+      border-radius: 14px;
+
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+
+      display: grid;
+
+      place-items: center;
+
+      font-weight: 800;
+
+      letter-spacing: 0.5px;
+
+      box-shadow: 0 12px 26px rgba(79,140,255,0.25);
+
+    }
+
+    .title h1 {
+
+      font-size: 16px;
+
+      margin: 0;
+
+      line-height: 1.2;
+
+    }
+
+    .title p {
+
+      font-size: 12px;
+
+      margin: 2px 0 0;
+
+      color: var(--muted);
+
+    }
+
+    .status {
+
+      display: flex;
+
+      align-items: center;
+
+      gap: 8px;
+
+      font-size: 12px;
+
+      color: var(--muted);
+
+    }
+
+    .dot {
+
+      width: 10px;
+
+      height: 10px;
+
+      border-radius: 999px;
+
+      background: #22c55e;
+
+      box-shadow: 0 0 0 4px rgba(34,197,94,0.18);
+
+    }
+
+    main {
+
+      padding: 18px;
+
+      overflow-y: auto;
+
+      scroll-behavior: smooth;
+
+    }
+
+    .chat {
+
+      display: flex;
+
+      flex-direction: column;
+
+      gap: 14px;
+
+    }
+
+    .msgRow {
+
+      display: flex;
+
+      gap: 12px;
+
+      align-items: flex-end;
+
+    }
+
+    .msgRow.user { justify-content: flex-end; }
+
+    .msgRow.bot { justify-content: flex-start; }
+
+    .avatar {
+
+      width: 34px;
+
+      height: 34px;
+
+      border-radius: 12px;
+
+      display: grid;
+
+      place-items: center;
+
+      font-weight: 700;
+
+      border: 1px solid var(--border);
+
+      background: rgba(255,255,255,0.06);
+
+      flex: 0 0 auto;
+
+    }
+
+    .avatar.userA { background: rgba(79,140,255,0.20); border-color: rgba(79,140,255,0.35); }
+
+    .avatar.botA  { background: rgba(255,255,255,0.08); }
+
+    .bubble {
+
+      max-width: min(680px, 74vw);
+
+      padding: 12px 14px;
+
+      border-radius: 16px;
+
+      border: 1px solid var(--border);
+
+      line-height: 1.45;
+
+      font-size: 14px;
+
+      white-space: pre-wrap;
+
+      word-wrap: break-word;
+
+    }
+
+    .bubble.userB {
+
+      background: var(--user);
+
+      border-color: rgba(79, 140, 255, 0.35);
+
+      border-bottom-right-radius: 6px;
+
+    }
+
+    .bubble.botB {
+
+      background: var(--bot);
+
+      border-bottom-left-radius: 6px;
+
+    }
+
+    .meta {
+
+      font-size: 11px;
+
+      margin-top: 6px;
+
+      color: var(--muted);
+
+      display: flex;
+
+      justify-content: space-between;
+
+      gap: 10px;
+
+    }
+
+    footer {
+
+      padding: 14px;
+
+      border-top: 1px solid var(--border);
+
+      background: rgba(0,0,0,0.14);
+
+    }
+
+    .composer {
+
+      display: grid;
+
+      grid-template-columns: 1fr auto;
+
+      gap: 10px;
+
+      align-items: center;
+
+    }
+
+    textarea {
+
+      width: 100%;
+
+      resize: none;
+
+      min-height: 46px;
+
+      max-height: 140px;
+
+      padding: 12px 12px;
+
+      border-radius: 14px;
+
+      border: 1px solid var(--border);
+
+      outline: none;
+
+      background: rgba(255,255,255,0.06);
+
+      color: var(--text);
+
+      font-size: 14px;
+
+      line-height: 1.35;
+
+    }
+
+    textarea:focus {
+
+      border-color: rgba(79,140,255,0.6);
+
+      box-shadow: 0 0 0 4px rgba(79,140,255,0.15);
+
+    }
+
+    button {
+
+      height: 46px;
+
+      padding: 0 16px;
+
+      border-radius: 14px;
+
+      border: 0;
+
+      cursor: pointer;
+
+      font-weight: 700;
+
+      color: white;
+
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+
+      box-shadow: 0 14px 28px rgba(79,140,255,0.22);
+
+      transition: transform 0.08s ease;
+
+    }
+
+    button:active { transform: translateY(1px); }
+
+    button:disabled {
+
+      cursor: not-allowed;
+
+      opacity: 0.5;
+
+      box-shadow: none;
+
+    }
+
+    /* typing dots */
+
+    .typing {
+
+      display: inline-flex;
+
+      align-items: center;
+
+      gap: 5px;
+
+      padding: 10px 12px;
+
+    }
+
+    .typing span {
+
+      width: 7px; height: 7px;
+
+      background: rgba(231,234,240,0.75);
+
+      border-radius: 50%;
+
+      display: inline-block;
+
+      animation: bounce 1.2s infinite;
+
+    }
+
+    .typing span:nth-child(2){ animation-delay: 0.15s; }
+
+    .typing span:nth-child(3){ animation-delay: 0.3s; }
+
+    @keyframes bounce {
+
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.6; }
+
+      40% { transform: translateY(-6px); opacity: 1; }
+
+    }
+
+    .hint {
+
+      margin-top: 8px;
+
+      font-size: 12px;
+
+      color: var(--muted);
+
+      text-align: center;
+
+    }
+
+    @media (max-width: 640px) {
+
+      header { padding: 12px; }
+
+      main { padding: 12px; }
+
+      .bubble { max-width: 84vw; }
+
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+  <div class="app">
+
+    <header>
+
+      <div class="brand">
+
+        <div class="logo">AI</div>
+
+        <div class="title">
+
+          <h1>Azure OpenAI Chatbot</h1>
+
+          <p>Flask + Azure App Service + Application Insights</p>
+
+        </div>
+
+      </div>
+
+      <div class="status">
+
+        <span class="dot"></span>
+
+        <span>Online</span>
+
+      </div>
+
+    </header>
+
+    <main id="main">
+
+      <div class="chat" id="chat"></div>
+
+    </main>
+
+    <footer>
+
+      <div class="composer">
+
+        <textarea id="input" placeholder="Ask anything… (Press Enter to send, Shift+Enter for new line)"></textarea>
+
+        <button id="sendBtn" onclick="send()">Send</button>
+
+      </div>
+
+      <div class="hint">Tip: Try “Explain Azure OpenAI deployments in simple words”.</div>
+
+    </footer>
+
+  </div>
+
+  <script>
+
+    const chat = document.getElementById("chat");
+
+    const input = document.getElementById("input");
+
+    const sendBtn = document.getElementById("sendBtn");
+
+    const main = document.getElementById("main");
+
+    function timeNow() {
+
+      const d = new Date();
+
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+    }
+
+    function escapeHtml(str) {
+
+      return str.replace(/[&<>"']/g, function (m) {
+
+        return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[m];
+
+      });
+
+    }
+
+    function scrollToBottom() {
+
+      main.scrollTop = main.scrollHeight;
+
+    }
+
+    function addMessage(role, text, isTyping=false) {
+
+      const row = document.createElement("div");
+
+      row.className = `msgRow ${role}`;
+
+      const avatar = document.createElement("div");
+
+      avatar.className = `avatar ${role === "user" ? "userA" : "botA"}`;
+
+      avatar.textContent = role === "user" ? "U" : "B";
+
+      const bubble = document.createElement("div");
+
+      bubble.className = `bubble ${role === "user" ? "userB" : "botB"}`;
+
+      if (isTyping) {
+
+        bubble.innerHTML = `<div class="typing"><span></span><span></span><span></span></div>`;
+
+      } else {
+
+        bubble.innerHTML = escapeHtml(text);
+
+      }
+
+      const meta = document.createElement("div");
+
+      meta.className = "meta";
+
+      meta.innerHTML = `<span>${role === "user" ? "You" : "Bot"}</span><span>${timeNow()}</span>`;
+
+      const wrapper = document.createElement("div");
+
+      wrapper.appendChild(bubble);
+
+      wrapper.appendChild(meta);
+
+      if (role === "user") {
+
+        row.appendChild(wrapper);
+
+        row.appendChild(avatar);
+
+      } else {
+
+        row.appendChild(avatar);
+
+        row.appendChild(wrapper);
+
+      }
+
+      chat.appendChild(row);
+
+      scrollToBottom();
+
+      return row;
+
+    }
+
+    function setLoading(isLoading) {
+
+      sendBtn.disabled = isLoading;
+
+      input.disabled = isLoading;
+
+      sendBtn.textContent = isLoading ? "Thinking..." : "Send";
+
+    }
+
+    async function send() {
+
+      const message = input.value.trim();
+
+      if (!message) return;
+
+      addMessage("user", message);
+
+      input.value = "";
+
+      input.style.height = "46px";
+
+      setLoading(true);
+
+      const typingRow = addMessage("bot", "", true);
+
+      try {
+
+        const res = await fetch("/chat", {
+
+          method: "POST",
+
+          headers: { "Content-Type": "application/json" },
+
+          body: JSON.stringify({ message })
+
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error || "Unknown error");
+
+        typingRow.querySelector(".bubble").innerHTML = escapeHtml(data.reply);
+
+      } catch (err) {
+
+        typingRow.querySelector(".bubble").innerHTML =
+
+          "❌ " + escapeHtml(err.message);
+
+      } finally {
+
+        setLoading(false);
+
+        scrollToBottom();
+
+      }
+
+    }
+
+    // Enter to send, Shift+Enter newline
+
+    input.addEventListener("keydown", (e) => {
+
+      if (e.key === "Enter" && !e.shiftKey) {
+
+        e.preventDefault();
+
+        send();
+
+      }
+
+    });
+
+    // auto-grow textarea
+
+    input.addEventListener("input", () => {
+
+      input.style.height = "46px";
+
+      input.style.height = Math.min(input.scrollHeight, 140) + "px";
+
+    });
+
+    // Welcome message
+
+    addMessage("bot", "Hi! 👋 I’m your Azure OpenAI chatbot. Ask me something!");
+
+  </script>
+
+</body>
+
+</html>
